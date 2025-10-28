@@ -28,7 +28,7 @@ export const updateProductSchema = z.object({
   colors: z.array(z.string()).min(1, "At least one color is required"),
   sizes: z.array(z.string()).min(1, "At least one size is required"),
   images: z.array(z.string()).min(1, "At least one image is required"),
-  currentProductImages: z.string().optional(),
+  currentProductImages: z.array(z.string()).optional(),
   category: z.string().min(1, "Category is required"),
   subCategory: z.string().optional(),
   material: z.string().optional(),

@@ -56,8 +56,25 @@ export class ProductService {
       prisma.product.count({ where }),
     ]);
 
+    // Parse JSON fields for all products
+    const formattedProducts = products.map((product) => ({
+      ...product,
+      colors:
+        typeof product.colors === "string"
+          ? JSON.parse(product.colors)
+          : product.colors,
+      sizes:
+        typeof product.sizes === "string"
+          ? JSON.parse(product.sizes)
+          : product.sizes,
+      images:
+        typeof product.images === "string"
+          ? JSON.parse(product.images)
+          : product.images,
+    }));
+
     return {
-      data: products,
+      data: formattedProducts,
       pagination: {
         page,
         limit,
@@ -76,19 +93,35 @@ export class ProductService {
       throw new AppError("Product not found", 404);
     }
 
-    return product;
+    // Parse JSON fields if they are strings
+    return {
+      ...product,
+      colors:
+        typeof product.colors === "string"
+          ? JSON.parse(product.colors)
+          : product.colors,
+      sizes:
+        typeof product.sizes === "string"
+          ? JSON.parse(product.sizes)
+          : product.sizes,
+      images:
+        typeof product.images === "string"
+          ? JSON.parse(product.images)
+          : product.images,
+    };
   }
 
   async createProduct(data: CreateProductDto) {
+    // console.log("here100", data.colors);
     const product = await prisma.product.create({
       data: {
         name: data.name,
         description: data.description,
         price: data.price,
         originalPrice: data.originalPrice,
-        colors: data.colors,
-        sizes: data.sizes,
-        images: data.images,
+        colors: JSON.stringify(data.colors),
+        sizes: JSON.stringify(data.sizes),
+        images: JSON.stringify(data.images),
         category: data.category,
         subCategory: data.subCategory,
         material: data.material,
@@ -98,13 +131,29 @@ export class ProductService {
       },
     });
 
-    return product;
+    // Parse JSON fields before returning
+    return {
+      ...product,
+      colors:
+        typeof product.colors === "string"
+          ? JSON.parse(product.colors)
+          : product.colors,
+      sizes:
+        typeof product.sizes === "string"
+          ? JSON.parse(product.sizes)
+          : product.sizes,
+      images:
+        typeof product.images === "string"
+          ? JSON.parse(product.images)
+          : product.images,
+    };
   }
 
   async updateProduct(id: number, data: UpdateProductDto) {
     // console.log("here200", data);
     await this.getProductById(id); // Check if exists
-    const currentImages = JSON.parse(data.currentProductImages || "[]");
+    const currentImages = data.currentProductImages || [];
+    console.log("here400", currentImages);
     const newProductImages = data.images || [];
     // console.log("here300", currentImages);
 
@@ -112,10 +161,30 @@ export class ProductService {
     const { currentProductImages, ...prismaData } = data;
     const product = await prisma.product.update({
       where: { id },
-      data: { ...prismaData, images },
+      data: {
+        ...prismaData,
+        colors: JSON.stringify(prismaData.colors),
+        sizes: JSON.stringify(prismaData.sizes),
+        images: JSON.stringify(images),
+      },
     });
 
-    return product;
+    // Parse JSON fields before returning
+    return {
+      ...product,
+      colors:
+        typeof product.colors === "string"
+          ? JSON.parse(product.colors)
+          : product.colors,
+      sizes:
+        typeof product.sizes === "string"
+          ? JSON.parse(product.sizes)
+          : product.sizes,
+      images:
+        typeof product.images === "string"
+          ? JSON.parse(product.images)
+          : product.images,
+    };
   }
 
   async deleteProduct(id: number) {

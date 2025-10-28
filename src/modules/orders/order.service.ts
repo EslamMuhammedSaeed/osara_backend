@@ -6,17 +6,18 @@ import {
   OrderQueryDto,
 } from "./order.dto";
 import { Prisma } from "@prisma/client";
+import { getShippingFee } from "../../utils/shipping";
 
 export class OrderService {
   async createOrder(data: CreateOrderDto) {
-    // Validate products and calculate total
-    let totalAmount = 0;
+    // Validate products and calculate subtotal
+    let subtotal = 0;
     const orderItemsData: {
       productId: number;
       quantity: number;
       price: number;
       size?: string;
-      color?: string;
+      color?: string[] | string;
     }[] = [];
 
     for (const item of data.items) {
@@ -36,22 +37,27 @@ export class OrderService {
       }
 
       const itemTotal = product.price * item.quantity;
-      totalAmount += itemTotal;
+      subtotal += itemTotal;
 
       orderItemsData.push({
         productId: item.productId,
         quantity: item.quantity,
         price: product.price,
         size: item.size,
-        color: item.color,
+        color: item.color ? JSON.stringify(item.color) : undefined,
       });
     }
+
+    // Calculate shipping fee based on city
+    const shippingFee = getShippingFee(data.city);
+    const totalAmount = subtotal + shippingFee;
 
     // Create order with items in a transaction
     const order = await prisma.$transaction(async (tx) => {
       const createdOrder = await tx.order.create({
         data: {
           totalAmount,
+          shippingFee,
           governorate: data.governorate,
           city: data.city,
           address: data.address,
@@ -60,7 +66,10 @@ export class OrderService {
           name: data.name,
           notes: data.notes,
           items: {
-            create: orderItemsData,
+            create: orderItemsData.map((item) => ({
+              ...item,
+              color: JSON.stringify(item.color as string[]),
+            })),
           },
         },
         include: {
@@ -122,8 +131,26 @@ export class OrderService {
       prisma.order.count({ where }),
     ]);
 
+    const formattedOrders = orders.map((order) => ({
+      ...order,
+      items: order.items.map((item) => {
+        let color = item.color;
+
+        try {
+          // First parse if it's a string
+          if (typeof color === "string") color = JSON.parse(color);
+          // If it’s still a string after first parse, parse again
+          if (typeof color === "string") color = JSON.parse(color);
+        } catch {
+          // color = [] as unknown as string[];
+        }
+
+        return { ...item, color };
+      }),
+    }));
+
     return {
-      data: orders,
+      data: formattedOrders,
       pagination: {
         page,
         limit,

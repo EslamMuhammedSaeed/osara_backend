@@ -5,7 +5,7 @@ export const orderItemSchema = z.object({
   productId: z.number().int().positive("Product ID must be positive"),
   quantity: z.number().int().positive("Quantity must be positive"),
   size: z.string().optional(),
-  color: z.string().optional(),
+  color: z.array(z.string()).min(1, "At least one color is required"),
 });
 
 // Create Order DTO

@@ -22,7 +22,17 @@ export const createProductMultipartSchema = z.object({
       throw new Error("Invalid colors format");
     }
   }),
-  currentProductImages: z.string().optional(),
+  currentProductImages: z
+    .string()
+    .optional()
+    .transform((val) => {
+      if (!val) return [];
+      try {
+        return JSON.parse(val);
+      } catch {
+        return [];
+      }
+    }),
   category: z.string().optional(),
   subCategory: z.string().optional(),
   material: z.string().optional(),

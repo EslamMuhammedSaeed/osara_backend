@@ -108,7 +108,7 @@ export class ProductController {
       const formData = createProductMultipartSchema.parse(req.body);
 
       if (
-        JSON.parse(formData.currentProductImages || "[]").length === 0 &&
+        formData.currentProductImages.length === 0 &&
         (!req.files || !Array.isArray(req.files) || req.files.length === 0)
       ) {
         sendError(res, "At least one image is required", 400);

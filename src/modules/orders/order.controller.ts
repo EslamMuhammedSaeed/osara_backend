@@ -24,7 +24,7 @@ export class OrderController {
     try {
       const query = orderQuerySchema.parse(req.query);
       const result = await orderService.getAllOrders(query);
-      sendSuccess(res, { data: result });
+      sendSuccess(res, result);
     } catch (error) {
       next(error);
     }

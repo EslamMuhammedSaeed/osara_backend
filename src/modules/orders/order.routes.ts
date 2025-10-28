@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { OrderController } from "./order.controller";
 import { authenticate } from "../../middlewares/auth";
+import { getAllCitiesWithShippingFees } from "../../utils/shipping";
 
 const router = Router();
 const orderController = new OrderController();
@@ -9,6 +10,15 @@ const orderController = new OrderController();
 router.post("/", (req, res, next) =>
   orderController.createOrder(req, res, next)
 );
+
+// Get shipping fees for all cities (public)
+router.get("/shipping-fees", (_req, res) => {
+  const cities = getAllCitiesWithShippingFees();
+  res.json({
+    success: true,
+    data: cities,
+  });
+});
 
 // Protected routes (admin only)
 router.get("/", authenticate, (req, res, next) =>
